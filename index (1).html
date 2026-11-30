@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIGODES — Acesso restrito</title>
+<style>
+  :root { --ink:#111; --line:#bdbdbd; --paper:#fff; --muted:#666; --soft:#f3f3f3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.45 "Courier New",monospace; }
+  a,button,input,textarea { font:inherit; }
+  .top { text-align:center; padding:22px 14px 15px; border-bottom:3px double #111; }
+  h1 { font:bold clamp(42px,8vw,76px)/1 "Courier New",monospace; letter-spacing:5px; margin:0; }
+  .mustache-wrap { display:inline-flex; width:clamp(34px,6vw,58px); vertical-align:middle; align-items:center; }
+  .mustache { display:block; width:100%; height:auto; }
+
+  .subtitle { color:var(--muted); margin-top:10px; font-size:12px; }
+  .layout { display:grid; grid-template-columns:205px minmax(0,1fr) 285px; gap:16px; max-width:1500px; margin:16px auto; padding:0 16px; }
+  .panel { border:1px solid var(--line); background:#fff; }
+  .panel-title { padding:9px 11px; background:var(--soft); border-bottom:1px solid var(--line); font-weight:bold; text-transform:uppercase; letter-spacing:1px; }
+  .nav { padding:8px; }
+  .nav button { display:block; width:100%; text-align:left; border:1px solid transparent; background:#fff; color:#111; padding:12px 10px; margin:2px 0; cursor:pointer; font-weight:bold; font-size:14px; }
+  .nav button:hover,.nav button.active { background:#eee; border-color:#111; color:#111; }
+  .main { min-height:570px; }
+  .content { padding:16px; }
+  h2 { margin:0 0 12px; font-size:21px; }
+  h3 { margin:16px 0 7px; font-size:15px; }
+  p { margin:7px 0; }
+  .notice { border:1px dashed #777; padding:10px; background:#fafafa; margin-bottom:14px; }
+  .loginbox { padding:12px; }
+  label { display:block; font-weight:bold; margin:8px 0 4px; }
+  input,textarea { width:100%; border:1px solid #777; padding:9px; background:white; color:#111; }
+  textarea { min-height:90px; resize:vertical; }
+  .btn { border:1px solid #111; background:#111; color:white; padding:9px 13px; cursor:pointer; margin-top:9px; }
+  .btn:hover { background:#444; }
+  .btn.light { color:#111; background:#fff; }
+  .small { color:var(--muted); font-size:11px; }
+  .status { min-height:18px; margin-top:8px; font-size:12px; }
+  .right { padding:12px; }
+  .agent-name { font-size:19px; font-weight:bold; overflow-wrap:anywhere; }
+  .data-row { border-bottom:1px dotted #aaa; padding:8px 0; }
+  .data-row span { display:block; color:#666; font-size:11px; text-transform:uppercase; }
+  .data-row strong { display:block; margin-top:2px; overflow-wrap:anywhere; }
+  .post-form { border:1px solid #aaa; padding:12px; margin:12px 0 18px; }
+  .post { border-top:1px solid #aaa; padding:12px 2px; overflow-wrap:anywhere; }
+  .reply-post { background:#fafafa; }
+  .post-head { display:flex; justify-content:space-between; gap:10px; color:#555; font-size:11px; }
+  .post-body { white-space:pre-wrap; margin-top:7px; }
+  .tag { display:inline-block; border:1px solid #999; padding:2px 5px; font-size:10px; }
+  .help-links { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+  .help-links button { color:#0756b8; background:#fff; border:1px solid #8ab4e8; padding:9px 12px; cursor:pointer; text-decoration:underline; }
+  .doc-row { border-top:1px solid #bbb; padding:10px 2px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .doc-row a { color:#0756b8; }
+  .file-input { margin:10px 0; }
+  .empty { padding:20px 8px; color:#666; text-align:center; border:1px dashed #aaa; }
+  footer { text-align:center; border-top:1px solid #aaa; padding:18px; color:#777; font-size:11px; }
+  @media(max-width:950px) { .layout { grid-template-columns:180px minmax(0,1fr); } .right { grid-column:1/-1; } }
+  @media(max-width:620px) { .layout { display:flex; flex-direction:column; padding:0 9px; } .nav { display:grid; grid-template-columns:1fr 1fr; } .nav button { margin:0; } .main { min-height:350px; } }
+
+  body:not(.authenticated) > .top,
+  body:not(.authenticated) > .layout,
+  body:not(.authenticated) > footer { display:none !important; }
+  .login-gate {
+    position:fixed; inset:0; z-index:9999; display:flex; align-items:center;
+    justify-content:center; padding:20px; background:#fff; color:#111;
+  }
+  .login-gate[hidden] { display:none !important; }
+  .gate-card { width:min(100%,390px); border:1px solid #111; padding:24px; background:#fff; }
+  .gate-title { text-align:center; font-size:clamp(36px,8vw,54px); font-weight:bold; letter-spacing:4px; margin:0 0 22px; }
+  .gate-card .btn { width:100%; margin-top:16px; }
+  .gate-foot { text-align:center; color:#666; font-size:12px; margin:18px 0 0; }
+  .gate-status { min-height:18px; margin-top:10px; color:#a00; font-size:12px; text-align:center; }
+
+
+  /* Modo escuro BIGODES */
+  body.dark-mode { --ink:#e8e8e8; --line:#555; --paper:#151515; --muted:#aaa; --soft:#242424; background:var(--paper); color:var(--ink); }
+  body.dark-mode .top { border-bottom-color:#777; }
+  body.dark-mode .panel { background:#1d1d1d; border-color:var(--line); }
+  body.dark-mode .panel-title { background:#292929; color:#eee; border-bottom-color:var(--line); }
+  body.dark-mode .nav button { background:#1d1d1d; color:#eee; }
+  body.dark-mode .nav button:hover, body.dark-mode .nav button.active { background:#383838; border-color:#aaa; color:#fff; }
+  body.dark-mode input, body.dark-mode textarea { background:#252525; color:#f2f2f2; border-color:#777; }
+  body.dark-mode .notice { background:#242424; border-color:#777; }
+  body.dark-mode .btn { background:#eee; color:#111; border-color:#eee; }
+  body.dark-mode .btn:hover { background:#ccc; }
+  body.dark-mode .btn.light { background:#252525; color:#eee; border-color:#888; }
+  body.dark-mode .post-form { border-color:#666; }
+  body.dark-mode .post, body.dark-mode .doc-row { border-color:#555; }
+  body.dark-mode .reply-post { background:#242424; }
+  body.dark-mode .post-head, body.dark-mode .small, body.dark-mode .subtitle,
+  body.dark-mode .data-row span, body.dark-mode footer { color:#aaa; }
+  body.dark-mode .tag { border-color:#888; }
+  body.dark-mode .empty { color:#bbb; border-color:#666; }
+  body.dark-mode .doc-row a { color:#8abaff; }
+  body.dark-mode .help-links button { background:#252525; color:#9bc5ff; border-color:#6688aa; }
+  body.dark-mode .login-gate { background:#111; color:#eee; }
+  body.dark-mode .gate-card { background:#1d1d1d; border-color:#777; }
+  body.dark-mode .gate-foot { color:#aaa; }
+  body.dark-mode .mustache path { fill:#eee; }
+  .theme-toggle { margin-top:12px; padding:7px 12px; border:1px solid #777; background:#fff; color:#111; cursor:pointer; font-weight:bold; }
+  body.dark-mode .theme-toggle { background:#252525; color:#eee; border-color:#888; }
+
+</style>
+</head>
+<body>
+
+<div class="login-gate" id="loginGate">
+  <div class="gate-card">
+    <h1 class="gate-title">BIGODES</h1>
+    <label for="gateCodename">Codinome</label>
+    <input id="gateCodename" autocomplete="username" placeholder="Codinome">
+    <label for="gateCredential">Credencial</label>
+    <input id="gateCredential" inputmode="numeric" autocomplete="off" placeholder="Credencial">
+    <label for="gatePassword">Senha</label>
+    <input id="gatePassword" type="password" autocomplete="current-password" placeholder="Senha">
+    <button class="btn" id="gateLoginBtn">ENTRAR</button>
+    <div class="gate-status" id="gateStatus" role="status"></div>
+    <p class="gate-foot">Esse é um site fictício.</p>
+  </div>
+</div>
+
+<header class="top">
+  <h1><span class="mustache-wrap"><svg class="mustache" viewBox="0 0 100 42" aria-label="bigode" role="img" xmlns="http://www.w3.org/2000/svg"><path fill="#111" d="M50 17C43 8 31 3 20 6 8 9 2 20 5 29c2 7 10 11 18 8 10-3 18-13 27-20 9 7 17 17 27 20 8 3 16-1 18-8 3-9-3-20-15-23C69 3 57 8 50 17Z"/></svg></span> BIGODES <span class="mustache-wrap"><svg class="mustache" viewBox="0 0 100 42" aria-label="bigode" role="img" xmlns="http://www.w3.org/2000/svg"><path fill="#111" d="M50 17C43 8 31 3 20 6 8 9 2 20 5 29c2 7 10 11 18 8 10-3 18-13 27-20 9 7 17 17 27 20 8 3 16-1 18-8 3-9-3-20-15-23C69 3 57 8 50 17Z"/></svg></span></h1>
+  <div class="subtitle">QUADRO DE AVISOS • REDE INTERNA • ACESSO DE AGENTES</div>
+  <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false">☾ ATIVAR MODO ESCURO</button>
+</header>
+
+<div class="layout">
+  <aside class="panel">
+    <div class="panel-title">Navegação</div>
+    <nav class="nav" aria-label="Navegação principal">
+      <button class="active" data-page="blog">▣ BLOG</button>
+      <button data-page="arquivos">▤ DOCUMENTOS</button>
+      <button data-page="setor">▦ SETOR</button>
+      <button data-page="relatorios">▧ RELATÓRIOS</button>
+      <button data-page="ajuda">? AJUDA E ATENDIMENTO</button>
+      <button data-page="missoes">⚑ MISSÕES</button>
+    </nav>
+    <div class="loginbox" hidden>
+      <div class="panel-title" style="margin:0 -12px 10px">Acesso do agente</div>
+      <div id="loginForm">
+        <label for="credential">Número da patente / credencial</label>
+        <input id="credential" inputmode="numeric" autocomplete="off" placeholder="ex.: 0001">
+        <label for="codename">Codinome</label>
+        <input id="codename" autocomplete="username" placeholder="codinome do agente">
+        <label for="password">Senha</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="senha do agente">
+        <button class="btn" id="loginBtn">LOG IN</button>
+        <div class="small">Acesso de agente.</div>
+      </div>
+      <div id="loggedBox" hidden>
+        <p>Conectado como <strong id="loggedName"></strong></p>
+        <button class="btn light" id="logoutBtn">SAIR</button>
+      </div>
+      <div class="status" id="loginStatus" role="status"></div>
+    </div>
+  </aside>
+
+  <main class="panel main">
+    <div class="panel-title" id="pageHeading">Blog / mural dos agentes</div>
+    <section class="content" id="pageContent"></section>
+  </main>
+
+  <aside class="panel">
+    <div class="panel-title">Ficha do agente</div>
+    <div class="right" id="agentCard">
+      <div class="agent-name">VISITANTE</div>
+      <p class="small">Nenhuma sessão iniciada.</p>
+      <div class="data-row"><span>Status</span><strong>Não autenticado</strong></div>
+      <div class="data-row"><span>Identificação</span><strong>Aguardando login</strong></div>
+      <div class="data-row"><span>Setor</span><strong>—</strong></div>
+      <div class="data-row"><span>Nível de acesso</span><strong>—</strong></div>
+      <div class="data-row"><span>Último acesso</span><strong>—</strong></div>
+    </div>
+  </aside>
+</div>
+<footer>BIGODES // rede interna // não insira senhas reais ou informações confidenciais</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Preencha com os dados do seu projeto: Supabase > Project Settings > API.
+const SUPABASE_URL = "https://adrpbviykgtuvpnneons.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_sq96EtVN5eWTXL-c2hbRNA_yXYN7E04";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const DOC_BUCKET = "bigodes-documents";
+const pages = {
+  blog: ["Blog / mural dos agentes", "blog"],
+  arquivos: ["Documentos", "arquivos"],
+  setor: ["Setor", "setor"],
+  relatorios: ["Relatórios", "relatorios"],
+  ajuda: ["Ajuda e atendimento", "ajuda"],
+  missoes: ["Missões", "missoes"]
+};
+let currentUser = null;
+let currentPage = "blog";
+const $ = id => document.getElementById(id);
+function applyTheme(dark) {
+  document.body.classList.toggle("dark-mode", dark);
+  const button = $("themeToggle");
+  if (button) {
+    button.textContent = dark ? "☀ ATIVAR MODO CLARO" : "☾ ATIVAR MODO ESCURO";
+    button.setAttribute("aria-pressed", String(dark));
+  }
+  try { localStorage.setItem("bigodes-theme", dark ? "dark" : "light"); } catch (_) {}
+}
+try { applyTheme(localStorage.getItem("bigodes-theme") === "dark"); }
+catch (_) { applyTheme(false); }
+$("themeToggle").addEventListener("click", () => {
+  applyTheme(!document.body.classList.contains("dark-mode"));
+});
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function isSuperior() { return !!currentUser && currentUser.role === "SUPERIOR"; }
+function canDeleteContent(authorId) { return !!currentUser && (isSuperior() || authorId === currentUser.id); }
+function setStatus(id, message) { const el=$(id); if(el) el.textContent=message; }
+function friendlyError(error) { console.error(error); return error?.message || "Ocorreu um erro. Confira a conexão e as políticas RLS."; }
+async function login(credential, codename, password) {
+  const email = `${String(credential).trim()}@bigodes.example.com`;
+  const {data:authData,error:authError}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(authError) throw new Error("Erro de autenticação: " + authError.message + " (" + (authError.code || authError.status || "sem código") + ").");
+  const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("id,credential,codename,sector,rank,role").eq("id",authData.user.id).single();
+  if(profileError || !profile || profile.credential !== String(credential).trim() || profile.codename.toLowerCase() !== String(codename).trim().toLowerCase()) {
+    await supabaseClient.auth.signOut();
+    throw new Error("Os dados não correspondem ao perfil cadastrado. Confira codinome e credencial.");
+  }
+  currentUser={...profile,username:profile.codename};
+  document.body.classList.add("authenticated");
+  $("loginGate").hidden=true;
+  updateAgentCard();
+  await showPage(currentPage);
+}
+async function logout() {
+  await supabaseClient.auth.signOut();
+  currentUser=null;
+  document.body.classList.remove("authenticated");
+  $("loginGate").hidden=false;
+  $("gateCodename").value=""; $("gateCredential").value=""; $("gatePassword").value="";
+  setStatus("gateStatus",""); updateAgentCard();
+}
+async function restoreSession() {
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  if(!session) { updateAgentCard(); return; }
+  const {data:profile,error}=await supabaseClient.from("profiles").select("id,credential,codename,sector,rank,role").eq("id",session.user.id).single();
+  if(error || !profile) { await supabaseClient.auth.signOut(); updateAgentCard(); return; }
+  currentUser={...profile,username:profile.codename};
+  document.body.classList.add("authenticated"); $("loginGate").hidden=true;
+  updateAgentCard(); await showPage(currentPage);
+}
+async function renderBlog() {
+  const host=$("pageContent");
+  host.innerHTML=`<h2>Quadro de conversa</h2><div class="notice"><strong>Comunicados:</strong> mural compartilhado entre os agentes autenticados.</div>
+    <div class="post-form"><h3>Novo tópico</h3><label for="postTitle">Assunto</label><input id="postTitle" maxlength="90" placeholder="Sobre o que vamos falar?"><label for="postBody">Mensagem</label><textarea id="postBody" maxlength="3000" placeholder="Escreva para os outros agentes..."></textarea><button type="button" class="btn" id="publishBtn">PUBLICAR NO BLOG</button><div class="status" id="postStatus"></div></div><h3>Últimas publicações</h3><div id="postList"><div class="empty">Carregando...</div></div>`;
+  const {data:posts,error}=await supabaseClient.from("posts").select("id,title,body,created_at,author_id,profiles(codename,role),replies(id,body,created_at,author_id,profiles(codename,role))").order("created_at",{ascending:false});
+  if(error){$("postList").textContent=friendlyError(error);return;}
+  $("postList").innerHTML=posts.length?posts.map(p=>`<article class="post"><div class="post-head"><strong>${escapeHTML(p.profiles?.codename||"Agente")}${p.profiles?.role==="SUPERIOR"?' <span class="tag">SUPERIOR</span>':""}</strong><span>${new Date(p.created_at).toLocaleString("pt-BR")}</span></div><h3>${escapeHTML(p.title)}</h3><div class="post-body">${escapeHTML(p.body)}</div><div class="small" style="margin-top:9px">${p.replies.length} resposta(s)</div><div style="margin-top:8px"><input id="reply-${p.id}" maxlength="1000" placeholder="Responder a este tópico..."><button type="button" class="btn light" data-reply="${p.id}">RESPONDER</button>${canDeleteContent(p.author_id)?`<button type="button" class="btn light" data-delete-post="${p.id}">APAGAR TÓPICO</button>`:""}</div>${p.replies.map(r=>`<div class="post reply-post" style="margin-left:15px"><div class="post-head"><strong>${escapeHTML(r.profiles?.codename||"Agente")}${r.profiles?.role==="SUPERIOR"?' <span class="tag">SUPERIOR</span>':""}</strong><span>${new Date(r.created_at).toLocaleString("pt-BR")}</span></div><div class="post-body">${escapeHTML(r.body)}</div>${canDeleteContent(r.author_id)?`<button type="button" class="btn light" data-delete-reply="${r.id}">APAGAR RESPOSTA</button>`:""}</div>`).join("")}</article>`).join(""):`<div class="empty">Ainda não há tópicos. Seja o primeiro a escrever.</div>`;
+  host.onclick=async e=>{
+    const pub=e.target.closest("#publishBtn"); if(pub){const title=$("postTitle").value.trim(),body=$("postBody").value.trim();if(!title||!body){setStatus("postStatus","Preencha o assunto e a mensagem.");return;}const {error}=await supabaseClient.from("posts").insert({title,body,author_id:currentUser.id});if(error)setStatus("postStatus",friendlyError(error));else await renderBlog();return;}
+    const rep=e.target.closest("[data-reply]");if(rep){const body=$("reply-"+rep.dataset.reply).value.trim();if(!body)return;const {error}=await supabaseClient.from("replies").insert({post_id:rep.dataset.reply,body,author_id:currentUser.id});if(error)alert(friendlyError(error));else await renderBlog();return;}
+    const del=e.target.closest("[data-delete-post]");if(del){if(!confirm("Apagar este tópico e todas as respostas?"))return;const {error}=await supabaseClient.from("posts").delete().eq("id",del.dataset.deletePost);if(error)alert(friendlyError(error));else await renderBlog();return;}
+    const delr=e.target.closest("[data-delete-reply]");if(delr){if(!confirm("Apagar esta resposta?"))return;const {error}=await supabaseClient.from("replies").delete().eq("id",delr.dataset.deleteReply);if(error)alert(friendlyError(error));else await renderBlog();}
+  };
+}
+async function renderSection(section,title,allowReplies=false){
+  const host=$("pageContent");host.innerHTML=`<h2>${escapeHTML(title)}</h2>${isSuperior()?`<div class="post-form"><h3>Nova publicação</h3><label for="sectionTitle">Assunto</label><input id="sectionTitle" maxlength="100"><label for="sectionBody">Mensagem</label><textarea id="sectionBody" maxlength="5000"></textarea><button class="btn" id="sectionPublish">PUBLICAR</button><div class="status" id="sectionStatus"></div></div>`:`<div class="notice">Área de publicação restrita ao SUPERIOR. ${allowReplies?"Os agentes podem confirmar o recebimento.":""}</div>`}<h3>Publicações oficiais</h3><div id="sectionList"><div class="empty">Carregando...</div></div>`;
+  const {data:items,error}=await supabaseClient.from("section_posts").select("id,title,body,created_at,author_id,profiles(codename),mission_confirmations(id,user_id,profiles(codename))").eq("section",section).order("created_at",{ascending:false});
+  if(error){$("sectionList").textContent=friendlyError(error);return;}
+  $("sectionList").innerHTML=items.length?items.map(p=>`<article class="post"><div class="post-head"><strong>${escapeHTML(p.profiles?.codename||"SUPERIOR")} <span class="tag">SUPERIOR</span></strong><span>${new Date(p.created_at).toLocaleString("pt-BR")}</span></div><h3>${escapeHTML(p.title)}</h3><div class="post-body">${escapeHTML(p.body)}</div>${allowReplies?`<div class="small">${p.mission_confirmations.length} confirmação(ões)</div>${p.mission_confirmations.map(c=>`<div class="post">${escapeHTML(c.profiles?.codename||"Agente")} — ENTENDIDO</div>`).join("")}${!isSuperior()&&!p.mission_confirmations.some(c=>c.user_id===currentUser.id)?`<button class="btn light" data-understood="${p.id}">ENTENDIDO</button>`:""}`:""}</article>`).join(""):`<div class="empty">Nenhuma publicação disponível.</div>`;
+  host.onclick=async e=>{if(e.target.closest("#sectionPublish")){const t=$("sectionTitle").value.trim(),b=$("sectionBody").value.trim();if(!t||!b){setStatus("sectionStatus","Preencha o assunto e a mensagem.");return;}const {error}=await supabaseClient.from("section_posts").insert({section,title:t,body:b,author_id:currentUser.id});if(error)setStatus("sectionStatus",friendlyError(error));else await renderSection(section,title,allowReplies);}
+    const understood=e.target.closest("[data-understood]");if(understood){const {error}=await supabaseClient.from("mission_confirmations").insert({mission_id:understood.dataset.understood,user_id:currentUser.id});if(error)alert(error.code==="23505"?"Você já confirmou esta missão.":friendlyError(error));else await renderSection(section,title,allowReplies);}}
+}
+async function renderReports(){await renderSection("relatorios","Relatórios",false);}
+async function renderDocuments(){
+  const host=$("pageContent");host.innerHTML=`<h2>Documentos do batalhão</h2>${isSuperior()?`<div class="post-form"><h3>Anexar documento</h3><label for="realFile">Selecionar arquivo</label><input class="file-input" id="realFile" type="file"><button class="btn" id="uploadDoc">ANEXAR DOCUMENTO</button><div class="status" id="docStatus"></div></div>`:`<div class="notice">Somente o SUPERIOR pode anexar documentos.</div>`}<h3>Arquivo de documentos</h3><div id="docList"><div class="empty">Carregando...</div></div>`;
+  const {data:docs,error}=await supabaseClient.from("documents").select("id,name,storage_path,size,created_at,uploaded_by,profiles(codename)").order("created_at",{ascending:false});if(error){$("docList").textContent=friendlyError(error);return;}
+  $("docList").innerHTML=docs.length?docs.map(d=>`<div class="doc-row"><span><strong>${escapeHTML(d.name)}</strong><br><span class="small">${escapeHTML(d.profiles?.codename||"SUPERIOR")} • ${new Date(d.created_at).toLocaleString("pt-BR")} • ${Math.max(1,Math.round(d.size/1024))} KB</span></span><a href="#" data-doc="${d.id}" data-path="${escapeHTML(d.storage_path)}">ABRIR / BAIXAR</a></div>`).join(""):`<div class="empty">Nenhum documento anexado.</div>`;
+  host.onclick=async e=>{const a=e.target.closest("[data-doc]");if(a){e.preventDefault();const {data,error}=await supabaseClient.storage.from(DOC_BUCKET).createSignedUrl(a.dataset.path,60);if(error){alert(friendlyError(error));return;}window.open(data.signedUrl,"_blank","noopener");}
+    if(e.target.closest("#uploadDoc")){const file=$("realFile").files[0];if(!file){setStatus("docStatus","Escolha um arquivo.");return;}if(file.size>25*1024*1024){setStatus("docStatus","O limite deste site é 25 MB por arquivo.");return;}const path=`${currentUser.id}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-]/g,"_")}`;const up=await supabaseClient.storage.from(DOC_BUCKET).upload(path,file,{upsert:false});if(up.error){setStatus("docStatus",friendlyError(up.error));return;}const ins=await supabaseClient.from("documents").insert({name:file.name,storage_path:path,size:file.size,content_type:file.type,uploaded_by:currentUser.id});if(ins.error){await supabaseClient.storage.from(DOC_BUCKET).remove([path]);setStatus("docStatus",friendlyError(ins.error));return;}await renderDocuments();}}
+}
+function renderHelp(){const links=["Nova credencial","Dúvidas","Recuperar acesso","Suporte técnico","Regras do batalhão","Contato do setor"];const info=["Solicitações de nova credencial: procure o SUPERIOR do setor.","Consulte o SUPERIOR para esclarecer dúvidas administrativas.","A recuperação de acesso deve ser solicitada diretamente ao SUPERIOR.","Informe o problema ao responsável pelo setor.","Utilize os canais internos com respeito e mantenha as informações organizadas.","Entre em contato com a chefia do setor para atendimento."];$("pageContent").innerHTML=`<h2>Ajuda e atendimento</h2><p>Central de orientação aos agentes.</p><div class="help-links">${links.map((v,i)=>`<button data-help="${i}">${v}</button>`).join("")}</div><div class="notice" id="helpInfo">Selecione um assunto para consultar as orientações.</div>`;document.querySelectorAll("[data-help]").forEach(b=>b.addEventListener("click",()=>{$("helpInfo").textContent=info[Number(b.dataset.help)];}));}
+async function showPage(page){if(!currentUser){$("loginGate").hidden=false;return;}currentPage=page;document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("pageHeading").textContent=pages[page][0];if(page==="blog")return renderBlog();if(page==="arquivos")return renderDocuments();if(page==="setor")return renderSection("setor","Comunicados do setor");if(page==="missoes")return renderSection("missoes","Ordens e missões",true);if(page==="relatorios")return renderReports();if(page==="ajuda")return renderHelp();}
+function updateAgentCard(){if(!currentUser){$("agentCard").innerHTML=`<div class="agent-name">VISITANTE</div><p class="small">Nenhuma sessão iniciada.</p><div class="data-row"><span>Status</span><strong>Não autenticado</strong></div><div class="data-row"><span>Identificação</span><strong>Aguardando login</strong></div><div class="data-row"><span>Setor</span><strong>—</strong></div><div class="data-row"><span>Nível de acesso</span><strong>—</strong></div><div class="data-row"><span>Último acesso</span><strong>—</strong></div>`;$ ("loginForm").hidden=false;$("loggedBox").hidden=true;return;}
+  $("agentCard").innerHTML=`<div class="agent-name">${escapeHTML(currentUser.codename)}</div><p class="small">Ficha de acesso</p><div class="data-row"><span>Status</span><strong>Conectado</strong></div><div class="data-row"><span>Codinome</span><strong>${escapeHTML(currentUser.codename)}</strong></div><div class="data-row"><span>Credencial</span><strong>${escapeHTML(currentUser.credential)}</strong></div><div class="data-row"><span>Setor</span><strong>${escapeHTML(currentUser.sector)}</strong></div><div class="data-row"><span>Número da patente</span><strong>${escapeHTML(currentUser.rank)}</strong></div><div class="data-row"><span>Nível de acesso</span><strong>${escapeHTML(currentUser.role)}</strong></div><div class="data-row"><span>Último acesso</span><strong>${new Date().toLocaleString("pt-BR")}</strong></div>`;$("loginForm").hidden=true;$("loggedBox").hidden=false;$("loggedName").textContent=currentUser.codename;}
+$("gateLoginBtn").addEventListener("click",async()=>{const b=$("gateLoginBtn");b.disabled=true;setStatus("gateStatus","Verificando acesso...");try{await login($("gateCredential").value,$("gateCodename").value,$("gatePassword").value);setStatus("gateStatus","");}catch(e){setStatus("gateStatus",friendlyError(e));}finally{b.disabled=false;}});
+["gateCodename","gateCredential","gatePassword"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter")$("gateLoginBtn").click();}));
+$("loginBtn").addEventListener("click",async()=>{try{await login($("credential").value,$("codename").value,$("password").value);}catch(e){setStatus("loginStatus",friendlyError(e));}});
+$("logoutBtn").addEventListener("click",logout);
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+supabaseClient.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"&&currentUser){currentUser=null;document.body.classList.remove("authenticated");$("loginGate").hidden=false;updateAgentCard();}});
+updateAgentCard(); $("loginGate").hidden=false; restoreSession();
+</script>
+</body>
+</html>
